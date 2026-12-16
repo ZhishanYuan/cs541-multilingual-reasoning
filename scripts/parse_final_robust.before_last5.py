@@ -1,0 +1,71 @@
+"""Robust offline and future-run answer parsing for QS pilot.
+
+Preserve the exact original model continuation in JSONL['raw']; normalize only
+for parsing and *observable-text* linguistic analysis. No gold-label lookup.
+"""
+from __future__ import annotations
+import re
+
+# These appear in one local tokenizer's decoded generations instead of spaces/newlines.
+BYTE_BPE_SPACES = {'Ġ': ' ', 'Ċ': '\n'}
+
+SPECIAL_MARKERS = re.compile(
+    r'<\|[^<>\r\n]{1,100}\|>|<｜[^<>\r\n]{1,100}｜>|</?s>|</?think>|\[/?(?:THINK|INST)\]',
+    flags=re.I,
+)
+
+# Match only a dedicated answer line, with optional Markdown bold and punctuation.
+FINAL_LINE = re.compile(
+    r'^\s*(?:\*\*|__)?\s*FINAL\s*:\s*([-+]?\d+)\s*'
+    r'(?:\*\*|__)?\s*[.!]?\s*(?:\*\*|__)?\s*$',
+    flags=re.I,
+)
+
+
+def normalize_visible(raw: str) -> str:
+    """Repair visible BPE representations without altering archived raw bytes."""
+    s = raw or ''
+    if 'Ġ' in s or 'Ċ' in s:
+        for before, after in BYTE_BPE_SPACES.items():
+            s = s.replace(before, after)
+    return s
+
+
+def final_answer_section(raw: str) -> str:
+    """Prefer visible answer channel, excluding instructions inside analysis.
+
+    GPT-OSS generations may contain 'FINAL: <n>' quoted in an analysis channel.
+    For models with </think>, prefer content after final closing think marker.
+    If neither delimiter exists, fall back to entire completion (not prompt).
+    """
+    s=normalize_visible(raw)
+    marker=re.search(r'<\|channel\|>\s*final\s*<\|message\|>',s,flags=re.I)
+    if marker:
+        return s[marker.end():]
+    marker=re.search(r'<\|im_start\|>assistant<\|meta_sep\|>final',s,flags=re.I)
+    if marker:
+        return s[marker.end():]
+    closing=list(re.finditer(r'</think>|\[/THINK\]|</analysis>',s,flags=re.I))
+    if closing:
+        return s[closing[-1].end():]
+    return s
+
+
+def parse_final(raw: str):
+    """Return (integer|None, reason), using only explicit answer labels.
+
+    Multiple distinct FINAL labels within the answer section are ambiguous.
+    Do not infer a number from arbitrary arithmetic, nor use gold answer.
+    """
+    section=final_answer_section(raw)
+    section=SPECIAL_MARKERS.sub('\n',section)
+    matches=[]
+    for line in section.splitlines():
+        m=FINAL_LINE.fullmatch(line)
+        if m:
+            matches.append(int(m.group(1)))
+    if not matches:
+        return None,'no_final_line'
+    if len(set(matches))!=1:
+        return None,'conflicting_final_lines'
+    return matches[-1],'explicit_final'

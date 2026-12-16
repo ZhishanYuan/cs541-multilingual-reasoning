@@ -1,0 +1,15 @@
+stage,condition,faithful_accuracy_pct,conflict_accuracy_pct,cf_pct,source
+prefix,original_only,88.38,,,course report Table 1
+prefix,faithful,93.00,,,course report Table 1
+prefix,conflicting,,69.77,23.77,course report Table 1 and section 5.1
+prefix,faithful_check,94.96,,,course report Table 1
+prefix,conflicting_check,,86.40,7.65,course report Table 1 and section 5.1
+two_text,unlabeled_OF,,,14.67,course report Table 2
+two_text,unlabeled_EF,,30.79,64.17,course report Table 2 and abstract
+two_text,light_OF,,,14.04,course report Table 2
+two_text,light_EF,95.00,74.75,20.33,course report Tables 2 and 3
+two_text,strong_OF,93.17,86.96,7.13,course report Table 3
+two_text,strong_EF,92.75,84.96,8.33,course report Table 3
+two_text,original_only,87.92,87.92,0.88,course report Table 3 (incidental CF)
+policy,selective_EF,94.88,83.25,10.46,course report Table 3
+policy,discard_EF,94.42,84.92,5.21,course report Table 3
