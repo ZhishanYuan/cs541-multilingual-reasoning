@@ -1,3 +1,0 @@
-# No pip deps for data generation, review, simulation, analysis or tests.
-# GPU runner: use existing model-specific environments on the server.
-# These environments must have compatible torch, transformers, accelerate and any model custom dependencies.
