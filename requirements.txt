@@ -1,0 +1,10 @@
+# Python 3.10+
+# Core dependencies for GPU inference (CPU checks use the standard library).
+# Install a PyTorch build compatible with your CUDA driver and choose a
+# Transformers release supporting the selected model checkpoint.
+# This is a dependency list, not a pinned historical environment.
+torch
+transformers
+accelerate
+
+# GPT-OSS may require model-specific runtime dependencies; consult its model card.
